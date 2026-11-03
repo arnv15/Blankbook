@@ -298,7 +298,14 @@ function SettingsCard({ settings, onChange, disabled }: { settings: TestSettings
           <Label className="text-sm font-semibold">Show correct answers</Label>
           <RadioGroup value={settings.feedback} onValueChange={(v) => set('feedback', v as TestSettings['feedback'])} className="gap-2.5">
             <Option value="end" label="All together at the end" hint="Like the real test. Review everything on the results page." />
-            <Option value="immediate" label="After every question" hint="Click Check to see the answer and explanation, then move on." />
+            <Option value="immediate" label="After every question" hint="Click Check to see the answer and explanation, then move on.">
+              {settings.feedback === 'immediate' && (
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch checked={settings.pauseOnCheck} onCheckedChange={(v) => set('pauseOnCheck', v)} />
+                  Pause the timer while I review, restart it on Next
+                </label>
+              )}
+            </Option>
           </RadioGroup>
         </div>
 

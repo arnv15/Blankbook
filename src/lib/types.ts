@@ -84,6 +84,8 @@ export interface TestSettings {
   /** In perQuestion mode, move on automatically when a question's time runs out. */
   autoAdvance: boolean
   feedback: FeedbackMode
+  /** Immediate feedback only: freeze the clock while reviewing a checked question. */
+  pauseOnCheck: boolean
   shuffle: boolean
   /** Split long sets into Bluebook-sized modules (27 RW / 22 Math). */
   splitModules: boolean

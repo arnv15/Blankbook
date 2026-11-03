@@ -1,10 +1,10 @@
-import { AlarmClock, ChevronDown, EllipsisVertical, HelpCircle, LogOut, Rows3 } from 'lucide-react'
+import { AlarmClock, ChevronDown, EllipsisVertical, HelpCircle, LogOut, Pause, Rows3 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { sectionLabel, useApp } from '@/lib/store'
+import { isReviewPause, sectionLabel, useApp } from '@/lib/store'
 import type { Module } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Directions } from './Directions'
@@ -30,6 +30,7 @@ export function Header({ module, calculatorOpen, referenceOpen, lineReaderOpen, 
   const remaining = useApp((s) => s.remaining)
   const elapsed = useApp((s) => s.elapsed)
   const warned = useApp((s) => s.fiveMinuteWarned)
+  const paused = useApp(isReviewPause)
   const exit = useApp((s) => s.exit)
   const [hidden, setHidden] = useState(false)
   const [directionsOpen, setDirectionsOpen] = useState(module.moduleNumber === 1 && module.sectionNumber === 1)
@@ -71,7 +72,14 @@ export function Header({ module, calculatorOpen, referenceOpen, lineReaderOpen, 
               {formatClock(clock)}
             </div>
           )}
-          {!lastFive && (
+          {paused ? (
+            <div
+              className="mt-0.5 flex items-center gap-1 rounded-full bg-bb-ink px-2.5 text-xs leading-5 font-semibold text-white"
+              title="The timer restarts when you move to a question you haven't checked"
+            >
+              <Pause className="size-3 fill-current" /> Paused
+            </div>
+          ) : !lastFive && (
             <button
               className="mt-0.5 rounded-full border border-bb-ink px-2.5 text-xs leading-5 font-semibold text-bb-ink hover:bg-white"
               onClick={() => setHidden((v) => !v)}

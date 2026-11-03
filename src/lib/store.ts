@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS: TestSettings = {
   secondsPerQuestion: 75,
   autoAdvance: false,
   feedback: 'end',
+  pauseOnCheck: true,
   shuffle: false,
   splitModules: true,
   includeBreak: false,
@@ -193,7 +194,7 @@ export const useApp = create<State>()(
 
       tick: () => {
         const st = get()
-        if (st.screen !== 'test' || st.timeUp) return
+        if (st.screen !== 'test' || st.timeUp || isReviewPause(st)) return
         const id = st.modules[st.moduleIndex]?.questionIds[st.index]
         const patch: Partial<State> = { elapsed: st.elapsed + 1 }
         if (id && !st.onReviewPage) {
@@ -261,6 +262,16 @@ export const useApp = create<State>()(
     },
   ),
 )
+
+/**
+ * With "pause after Check" on, the clock stops while you review a checked question and
+ * starts again as soon as you move to a question you haven't checked yet.
+ */
+export function isReviewPause(st: Pick<State, 'settings' | 'modules' | 'moduleIndex' | 'index' | 'onReviewPage' | 'states'>): boolean {
+  if (st.settings.feedback !== 'immediate' || !st.settings.pauseOnCheck || st.onReviewPage) return false
+  const id = st.modules[st.moduleIndex]?.questionIds[st.index]
+  return !!id && !!st.states[id]?.checked
+}
 
 function updateCurrent(set: (p: Partial<State>) => void, get: () => State, fn: (s: QuestionState) => QuestionState) {
   const st = get()
