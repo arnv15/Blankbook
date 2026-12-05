@@ -25,6 +25,7 @@ export interface Run {
   italic?: boolean
   bold?: boolean
   script?: 'sup' | 'sub'
+  underline?: boolean
   img?: InlineImage
 }
 

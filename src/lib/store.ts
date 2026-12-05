@@ -90,6 +90,8 @@ interface State {
   fiveMinuteWarned: boolean
   /** Question opened from the results page. */
   reviewing: string | null
+  /** The ABC cross-out tool: on by default, and stays the way you leave it. */
+  eliminatorOn: boolean
 
   loadSet(set: QuestionSet): void
   start(settings: TestSettings, onlyIds?: string[]): void
@@ -108,6 +110,7 @@ interface State {
   endBreak(): void
   setHighlights(questionId: string, hs: Highlight[]): void
   setReviewing(id: string | null): void
+  toggleEliminator(): void
   exit(): void
 }
 
@@ -130,6 +133,7 @@ export const useApp = create<State>()(
       timeUp: false,
       fiveMinuteWarned: false,
       reviewing: null,
+      eliminatorOn: true,
 
       loadSet: (qs) => set({ set: qs, setId: qs.id }),
 
@@ -252,6 +256,8 @@ export const useApp = create<State>()(
       setHighlights: (questionId, hs) => set({ highlights: { ...get().highlights, [questionId]: hs } }),
 
       setReviewing: (id) => set({ reviewing: id }),
+
+      toggleEliminator: () => set({ eliminatorOn: !get().eliminatorOn }),
 
       exit: () => set({ screen: 'home', modules: [], states: {}, highlights: {}, reviewing: null, timeUp: false }),
     }),

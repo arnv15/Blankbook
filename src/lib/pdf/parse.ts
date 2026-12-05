@@ -484,7 +484,7 @@ function linesToParagraphs(r: PageRaster, rect: Rect, lines: Line[], allText: Li
             return linePieces(r, rect, l, allText[k - 1], allText[k + 1])
           },
           ctx.regularFont,
-          (it, l) => looksItalic(r, it, l.size),
+          { italic: (it, l) => looksItalic(r, it, l.size), underline: (it) => looksUnderlined(r, it) },
           verse ? '\n' : ' ',
         ),
       }
@@ -496,13 +496,13 @@ function lineRuns(
   lines: Line[],
   piecesOf: (l: Line) => Piece[],
   regularFont: string | null,
-  italic: (it: TItem, line: Line) => boolean,
+  looks: { italic(it: TItem, line: Line): boolean; underline(it: TItem, line: Line): boolean },
   lineJoin: ' ' | '\n' = ' ',
 ): Run[] {
   const runs: Run[] = []
   const push = (text: string, style: Omit<Run, 'text'> = {}) => {
     const last = runs[runs.length - 1]
-    if (!style.img && last && !last.img && !!last.italic === !!style.italic && !!last.bold === !!style.bold && last.script === style.script) last.text += text
+    if (!style.img && last && !last.img && sameStyle(last, style)) last.text += text
     else runs.push({ text, ...style })
   }
   lines.forEach((line, li) => {
@@ -530,8 +530,9 @@ function lineRuns(
         if (prevKind === 'img' && /^[A-Za-z0-9]/.test(it.str) && it.x - prevEnd > it.size * 0.08) push(' ')
         const style: Omit<Run, 'text'> = heading
           ? { bold: true }
-          : { italic: regularFont !== null && it.font !== regularFont && /[A-Za-z].*[A-Za-z]/.test(it.str) && italic(it, line) }
+          : { italic: regularFont !== null && it.font !== regularFont && /[A-Za-z].*[A-Za-z]/.test(it.str) && looks.italic(it, line) }
         if (it.script) style.script = it.script
+        if (looks.underline(it, line)) style.underline = true
         push(it.str, style)
         prevEnd = it.x + it.w
         prevText = it.str
@@ -544,14 +545,50 @@ function lineRuns(
       else if (!/[—-]$/.test(line.text)) push(' ')
     }
   })
+  // A space between two underlined words is underlined too ("did not suggest" reads as one line).
+  runs.forEach((r, i) => {
+    if (!r.img && !r.underline && r.text.trim() === '' && runs[i - 1]?.underline && runs[i + 1]?.underline) r.underline = true
+  })
+  const merged: Run[] = []
+  for (const r of runs) {
+    const prev = merged[merged.length - 1]
+    if (prev && !prev.img && !r.img && sameStyle(prev, r)) prev.text += r.text
+    else merged.push({ ...r })
+  }
   // Collapse whitespace.
-  const cleaned = runs
+  const cleaned = merged
     .map((r) => (r.img ? r : { ...r, text: r.text.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n') }))
     .filter((r) => r.text.length > 0)
   if (cleaned[0] && !cleaned[0].img) cleaned[0] = { ...cleaned[0], text: cleaned[0].text.trimStart() }
   const last = cleaned.length - 1
   if (cleaned[last] && !cleaned[last].img) cleaned[last] = { ...cleaned[last], text: cleaned[last].text.trimEnd() }
   return cleaned.filter((r) => r.text.length > 0)
+}
+
+function sameStyle(a: Omit<Run, 'text'>, b: Omit<Run, 'text'>): boolean {
+  return !!a.italic === !!b.italic && !!a.bold === !!b.bold && a.script === b.script && !!a.underline === !!b.underline
+}
+
+/**
+ * Underlines are drawn as a separate stroke just under the baseline (hidden by the text
+ * mask). Browsers skip the stroke around descenders ("geo_g_ra_p_hic"), so instead of one
+ * unbroken run, look for a pixel row that is dark across most of the word's width; a row
+ * through descenders alone covers far less.
+ */
+function looksUnderlined(r: PageRaster, it: TItem): boolean {
+  const x0 = Math.max(0, Math.floor(it.x * RS))
+  const x1 = Math.min(r.width, Math.ceil((it.x + it.w) * RS))
+  if (x1 - x0 < 3 * RS) return false
+  const yStart = Math.max(0, Math.floor((it.y + it.size * 0.02) * RS))
+  const yEnd = Math.min(r.height, Math.ceil((it.y + it.size * 0.45) * RS))
+  const need = (x1 - x0) * 0.65
+  for (let y = yStart; y < yEnd; y++) {
+    let dark = 0
+    const base = y * r.width
+    for (let x = x0; x < x1; x++) if (r.lum[base + x] < DARK) dark++
+    if (dark >= need) return true
+  }
+  return false
 }
 
 /** Drops the leading "A." (which may span items, e.g. "D" + ".") from a choice's first line. */

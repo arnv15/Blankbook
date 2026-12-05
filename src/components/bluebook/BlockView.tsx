@@ -97,7 +97,7 @@ function ParagraphView({
     const text = found.run.text.slice(start - found.start, end - found.start)
     // Last-created highlight wins where they overlap.
     const h = highlights.findLast((x) => x.start <= start && x.end >= end)
-    const style = cn(found.run.italic && 'italic', found.run.bold && 'font-bold')
+    const style = cn(found.run.italic && 'italic', found.run.bold && 'font-bold', found.run.underline && 'underline decoration-1 underline-offset-[3px]')
     const img = found.run.img
     const span = img ? (
       <span key={start} data-off={start}>

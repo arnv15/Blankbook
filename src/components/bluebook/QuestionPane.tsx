@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react'
-import { useState } from 'react'
 import { isCorrect } from '@/lib/scoring'
+import { useApp } from '@/lib/store'
 import type { Choice, Letter, Question, QuestionState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Annotatable } from './Annotatable'
@@ -25,7 +25,7 @@ interface Props {
 
 /** The right-hand pane: question bar, prompt, and choices or the grid-in box. */
 export function QuestionPane({ q, state, number, actions, reveal, annotate }: Props) {
-  const [eliminator, setEliminator] = useState(false)
+  const eliminator = useApp((s) => s.eliminatorOn)
   const locked = reveal || !actions
 
   return (
@@ -47,10 +47,10 @@ export function QuestionPane({ q, state, number, actions, reveal, annotate }: Pr
               'my-1.5 mr-2 ml-auto grid w-11 place-items-center rounded border-[1.5px] text-bb-ink',
               eliminator ? 'border-bb-blue bg-bb-blue text-white' : 'border-neutral-500 bg-white',
             )}
-            onClick={() => setEliminator((v) => !v)}
+            onClick={() => useApp.getState().toggleEliminator()}
             aria-pressed={eliminator}
-            aria-label="Cross out answer choices"
-            title="Cross out answer choices you think are wrong"
+            aria-label={eliminator ? 'Turn off answer cross-out' : 'Turn on answer cross-out'}
+            title={eliminator ? 'Cross-out is on: click to turn it off' : 'Cross out answer choices you think are wrong'}
           >
             <EliminatorIcon />
           </button>
